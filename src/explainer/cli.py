@@ -105,7 +105,7 @@ def main() -> None:
     s.add_argument("text")
     s.add_argument("out", type=Path)
     s.add_argument("--voice")
-    s.add_argument("--speed", type=float, help="optional speech speed factor (default: 1.3, or EXPLAINER_SPEED; 1.0 is the voice's own pace)")
+    s.add_argument("--speed", type=float, help="optional speech speed factor (default: 1.0, the voice's own pace, or EXPLAINER_SPEED)")
     s.add_argument("--engine", choices=["qwen", "kokoro"])
     s.add_argument("--spoken", help="spoken spelling, while TEXT remains the caption transcript")
 
@@ -114,7 +114,8 @@ def main() -> None:
     v.add_argument("--engine", choices=["qwen", "kokoro"])
     v.add_argument("--text", default="A matrix moves every point in the plane at once. Watch where these two arrows land.")
 
-    sub.add_parser("models", help="download the pinned local Qwen speech model and word aligner")
+    m = sub.add_parser("models", help="download the pinned local Qwen speech model and word aligner")
+    m.add_argument("--aligner-only", action="store_true", help="only the word aligner, which Kokoro uses for respelled words")
 
     sub.add_parser("smoke", help="download the icons, check that local speech and LaTeX work")
 
@@ -150,7 +151,7 @@ def main() -> None:
     elif args.cmd == "models":
         from explainer.tts import setup_models
 
-        setup_models()
+        setup_models(args.aligner_only)
 
 
 if __name__ == "__main__":

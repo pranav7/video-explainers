@@ -21,8 +21,11 @@ Write one file, `video.py`. Do not name it `explainer.py`: that name hides the
 - Copy each narration passage exactly into `self.say(...)` or `with self.narrate(...)`.
   Keep related sentences together so delivery stays connected. Use word cues for
   multiple visual changes within the passage.
-- Keep related objects through the scene and transform their state. End the scene
-  with `self.fade_all()` after its final picture has had time to register.
+- Hold the final picture of a scene long enough to register. If the next chapter uses
+  the same picture, do not fade out: start the next scene with `self.add(...)` of the
+  same objects in the same positions. Otherwise end with `self.fade_all()`.
+- For a video longer than about a minute, build the first 30 to 40 seconds and report
+  it for the user's reaction. Build the rest after the opening is approved.
 
 ```python
 from explainer.kit import *
@@ -54,11 +57,11 @@ for a beat with animations at different words.
 
 ### Speech and pronunciation
 
-Default narrator: the voice `Ellis`, made with Qwen3-TTS through MLX on Apple Silicon.
-The model clones a bundled reference clip, so the clip sets the timbre, pace, and intonation.
-Set the scene attributes `engine`, `voice`, and `speed` to match the script. The default speed is 1.3, and 1.0 is the voice's own pace.
-`EXPLAINER_ENGINE` and `EXPLAINER_VOICE` set process defaults.
-Kokoro is available with `engine = "kokoro"` and `voice = "af_heart"`.
+Default narrator: the Kokoro voice `bm_george` (George). Keep the voice at its own pace,
+which is the default speed, 1.0. Set the scene attributes `voice` and `speed` to match the
+script; the voice name selects its engine. `EXPLAINER_ENGINE` and `EXPLAINER_VOICE` set
+process defaults. Qwen3-TTS is available on Apple Silicon with `voice = "Ellis"`. It clones
+a bundled reference clip, so the clip sets the timbre, pace, and intonation.
 
 Audition a representative passage, including difficult terms, before the render:
 
@@ -85,23 +88,27 @@ correction, use `with self.narrate("The API responds.", spoken="The A P I respon
 Captions keep the display text. Kokoro's inline phoneme syntax is specific to that engine.
 
 Use connected passages of two or three related sentences, with several visual
-cues. The local aligner supplies word timestamps for `t.wait_until(...)`. Speech
-and alignment do not require a hosted service. Run `explainer models` after setup
-to prefetch pinned Qwen and aligner weights. Then
+cues. Kokoro or the local aligner supplies word timestamps for `t.wait_until(...)`.
+Speech and alignment do not require a hosted service. Before you use Qwen, run
+`explainer models` to prefetch its weights.
 `EXPLAINER_OFFLINE=1 explainer render video.py` uses cached models only.
 
 ### Make it clear and engaging
 
-- **Show the mechanism.** Prefer a concrete example that visibly changes. A
-  sequence of labels or cards rarely explains how something works.
-- **Choose the visual language.** Use geometry, plots, simulations, code, diagrams,
-  or illustrations to fit the subject. Kit helpers are optional building blocks.
-- **Preserve continuity.** Transform existing objects as their meaning changes.
-  Use `Transform`, `ReplacementTransform`, or `TransformMatchingTex`. A new
-  statement does not require a fresh screen.
-- **Give motion a purpose.** Show cause and effect, movement, comparison, or a
-  change in attention. Alternate construction, transformation, and short holds.
-  Avoid repetitive entrances and motion added only to satisfy a check.
+- **Use one picture, with one thing moving at a time.** Each place keeps its position
+  for the whole video. Remove objects that the current line does not need.
+- **Start each chapter from a problem.** Then show what solves it, with a concrete
+  example that visibly changes. Name a term only after the viewer has seen what it does.
+- **Check that the diagram is true.** Each arrow starts and ends at the thing the
+  narration says. Draw things that live in one place in one place.
+- **Show code alone.** Put it on the screen after the idea it implements, with no
+  diagram beside it. Keep it to about six lines. A heading, a caption, or a
+  `code_line()` highlight is fine.
+- **Choose visuals that fit the subject.** Kit helpers are optional building blocks.
+- **Preserve continuity.** Change existing objects with `Transform`,
+  `ReplacementTransform`, or `TransformMatchingTex` as their meaning changes.
+- **Give motion a purpose.** Show cause and effect, movement, or comparison, with short
+  holds between. Avoid motion added only to satisfy a check.
 - **Cue the narrated idea.** Use `t.wait_until("word")` for a reveal, highlight,
   or transition. `self.focus(m)` can dim unrelated objects; undo with `unfocus()`.
 - **Use the camera for a reason.** Pan or zoom to reveal a detail, then restore
@@ -109,8 +116,6 @@ to prefetch pinned Qwen and aligner weights. Then
   Objects added while zoomed in need the corresponding scale adjustment.
 - **Fill the frame.** The frame is approximately 14.2 by 8 units. Make the main
   diagram 60 to 80 percent of the width. Use font size 24 or more for labels.
-- **Keep attention clear.** Limit the scene to one active idea. Remove obsolete
-  objects while keeping references needed to understand the change.
 - **Use one colour per concept.** Keep the script's palette throughout the video.
 - **Show actual values.** Display figures directly. Animate from one real value
   to another when the value changes; do not count an isolated statistic from zero.
@@ -129,8 +134,8 @@ explainer render video.py
 ```
 
 This command renders scenes at 480p, joins them into `video.mp4`, and prints the
-layout check. Default Qwen runs render scenes serially to limit GPU memory use.
-Kokoro runs can render scenes in parallel. If a scene fails, the output shows the line in
+layout check. Kokoro scenes render in parallel. Qwen scenes render one at a time to
+limit GPU memory use. If a scene fails, the output shows the line in
 `video.py` and the exception. Output from `print()` in `video.py` goes to
 `media/logs/<Scene>.log`. All failures show in one run, so fix all of them
 before the next run.
@@ -148,7 +153,8 @@ This command makes contact sheets in `media/frames/`. Each tile shows the pictur
 the end of one narration passage. Read each sheet for layout problems:
 
 - A small diagram in a large empty frame.
-- More than one idea on screen.
+- More than one idea on screen, or code beside a diagram.
+- An arrow that starts or ends at the wrong thing.
 - A picture that does not match its line.
 - A colour that is not in the palette.
 
@@ -191,7 +197,8 @@ This command renders all scenes at 1080p60. The video has chapter markers. If th
 request asks for captions, add `--captions`: the video then has a caption track, and
 the captions are also in `video.srt`.
 
-Report the video path, duration, narrator, and each unresolved quality problem.
+Report the video path, duration, narrator, and each unresolved quality problem. Say
+which parts are not from the source: simplified code, made-up numbers, worked examples.
 Include any limitation on playback, listening, or offline verification.
 
 ## Common mistakes

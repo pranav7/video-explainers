@@ -69,9 +69,8 @@ def part(t: Text, sub: str, occurrence: int = 1) -> VGroup:
         start = text.find(sub, start + 1)
         if start < 0:
             raise ValueError(f"{sub!r} (occurrence {occurrence}) is not in {text!r}")
-    # Text draws no glyph for spaces and line breaks.
-    skip, n = len("".join(text[:start].split())), len("".join(sub.split()))
-    return VGroup(*t.submobjects[skip:skip + n])
+    # A space or a line break is one empty submobject. Leave those out.
+    return VGroup(*[glyph for glyph, c in zip(t.submobjects[start:], sub) if not c.isspace()])
 
 
 def _indented(lines: list, char: float, buff: float) -> VGroup:
@@ -177,6 +176,9 @@ def code(src: str, language: str = "python", size: float = CODE_SIZE, heading: s
         m = MarkupText(markup, font=MONO, font_size=size) if markup else mono("x", size).set_opacity(0)
         lines.append((m, indent))
     c = window(_indented(lines, _char_width(MONO, size), 0.16), heading, color, width)
+    # The layout check finds code by this mark. It is on each part, because code_edit() adds them one by one.
+    for piece in (c[0], *c[1]):
+        piece.is_code = True
     c.source = ["".join(p for p, _ in row) for row in rows]
     c.settings = {"language": language, "size": size, "heading": heading, "color": color, "width": width}
     return c

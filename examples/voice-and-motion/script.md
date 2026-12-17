@@ -4,7 +4,7 @@ For a curious adult. About half a minute. One continuous scene.
 
 ## Voice
 
-Ellis. Default speed. Read SQL as "sequel". Caption it as "SQL".
+Ellis (Qwen). Speed 1.0. Read SQL as "sequel". Caption it as "SQL".
 
 ## Palette
 

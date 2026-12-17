@@ -130,7 +130,7 @@ class NarrationMixin:
         self._beats[-1]["settled"] = max(self.renderer.time, line.start + line.duration)
         if not any(visible(m) for m in self.mobjects) and line.remaining() > 1:
             self._lint.warn(("blank", line.start), f"screen is blank for {line.remaining():.1f}s of speech")
-        self._lint.check_span()
+        self._lint.check_line()
         static = line.longest_static()
         if static > STATIC_SECONDS:
             self._lint.warn(("static", line.start), f"picture is static for {static:.1f}s of this line")
@@ -205,7 +205,7 @@ class NarrationMixin:
         super().tear_down()
         name = type(self).__name__
         if any(visible(m) for m in self.mobjects):
-            self._lint.warn(("end",), "scene ends with things on screen; end it with self.fade_all()")
+            self._lint.warn(("end",), "scene ends with things on screen; end it with self.fade_all(), unless the next chapter opens on this picture")
         media = Path(config.media_dir)
         stem = Path(config.input_file).stem if config.input_file else "scene"
         lint = media / "lint" / stem / f"{name}.txt"

@@ -1,6 +1,7 @@
 """Local speech, with cached audio and word alignment.
 
-The qwen engine clones a bundled narrator voice with Qwen3-TTS on MLX. The kokoro engine uses Kokoro.
+The kokoro engine, the default, uses Kokoro. The qwen engine clones a bundled narrator voice with
+Qwen3-TTS on MLX.
 """
 
 from __future__ import annotations
@@ -17,11 +18,11 @@ import tempfile
 from importlib.metadata import PackageNotFoundError, version
 from pathlib import Path
 
-DEFAULT_ENGINE = os.environ.get("EXPLAINER_ENGINE", "qwen")
-# Ellis reads with long pauses. At 1.3 times his own pace he is brisk but natural.
-DEFAULT_SPEED = float(os.environ.get("EXPLAINER_SPEED", "1.3"))
+DEFAULT_ENGINE = os.environ.get("EXPLAINER_ENGINE", "kokoro")
+DEFAULT_SPEED = float(os.environ.get("EXPLAINER_SPEED", "1.0"))
 CACHE_DIR = Path(os.environ.get("EXPLAINER_TTS_CACHE", "media/narration"))
 KOKORO_VOICES = ["af_heart", "af_bella", "am_michael", "am_fenrir", "bf_emma", "bm_george", "bm_fable"]
+KOKORO_VOICE = "bm_george"
 # Each Qwen voice is a reference clip, <name>.wav, with its transcript, <name>.txt. See voices/README.md.
 VOICE_DIR = Path(__file__).parent / "voices"
 QWEN_VOICES = sorted(p.stem for p in VOICE_DIR.glob("*.wav"))
@@ -41,9 +42,13 @@ def _offline() -> bool:
 
 
 def resolve_engine(voice: str | None = None, engine: str | None = None) -> str:
-    """Keep explicit engine choices and recognize legacy Kokoro voice overrides."""
+    """Keep an explicit engine. Otherwise a voice name selects its own engine."""
     voice = voice or os.environ.get("EXPLAINER_VOICE")
-    return engine or ("kokoro" if voice and re.fullmatch(r"[ab][fm]_\w+", voice) else DEFAULT_ENGINE)
+    if engine or not voice:
+        return engine or DEFAULT_ENGINE
+    if voice in QWEN_VOICES:
+        return "qwen"
+    return "kokoro" if re.fullmatch(r"[ab][fm]_\w+", voice) else DEFAULT_ENGINE
 
 
 def _model_path(repo: str, revision: str) -> Path:
@@ -60,13 +65,14 @@ def _model_path(repo: str, revision: str) -> Path:
         return Path(snapshot_download(repo, revision=revision))
 
 
-def setup_models() -> None:
-    """Download pinned speech and alignment weights. Inference uses local paths."""
-    for repo, revision in ((QWEN_MODEL, QWEN_REVISION), (ALIGN_MODEL, ALIGN_REVISION)):
-        print(_model_path(repo, revision))
+def setup_models(aligner_only: bool = False) -> None:
+    """Download pinned Qwen speech and alignment weights. Inference uses local paths."""
+    if not aligner_only:
+        print(_model_path(QWEN_MODEL, QWEN_REVISION))
+    print(_model_path(ALIGN_MODEL, ALIGN_REVISION))
 
 
-def prepare_text(text: str, spoken: str | None = None, engine: str = "qwen") -> tuple[str, str]:
+def prepare_text(text: str, spoken: str | None = None, engine: str = DEFAULT_ENGINE) -> tuple[str, str]:
     """Separate caption text from spoken aliases and the project pronunciation dictionary."""
     display = _ALIAS.sub(lambda m: m[1], text)
     source = text if spoken is None else spoken
@@ -207,13 +213,13 @@ def synthesize(text: str, voice: str | None = None, speed: float | None = None, 
 
     `speed` changes tempo. 1.0 is the voice's own pace; the default is DEFAULT_SPEED.
     """
-    # Existing scenes with a Kokoro voice keep their narrator after the default changes.
+    # A scene that names only its voice keeps its narrator when the default engine changes.
     engine = resolve_engine(voice, engine)
     if engine not in {"qwen", "kokoro"}:
         raise ValueError(f"Unknown speech engine {engine!r}; use qwen or kokoro")
-    voice = voice or os.environ.get("EXPLAINER_VOICE") or (QWEN_VOICE if engine == "qwen" else "af_heart")
+    voice = voice or os.environ.get("EXPLAINER_VOICE") or (QWEN_VOICE if engine == "qwen" else KOKORO_VOICE)
     if engine == "kokoro" and not re.fullmatch(r"[ab][fm]_\w+", voice):
-        raise ValueError("Kokoro needs an English Kokoro voice, such as af_heart or bm_george")
+        raise ValueError(f"Kokoro needs an English Kokoro voice, such as bm_george. Qwen voices: {', '.join(QWEN_VOICES)}")
     if engine == "qwen" and voice not in QWEN_VOICES:
         raise ValueError(f"Unknown Qwen voice {voice!r}. Voices: {', '.join(QWEN_VOICES)}")
     speed = DEFAULT_SPEED if speed is None else speed

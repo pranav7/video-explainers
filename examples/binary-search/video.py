@@ -42,6 +42,7 @@ def reply(text, mark):
 
 class Hook(ExplainerScene):
     title = "Twenty guesses for a million"
+    voice, speed = "af_heart", 1.0
 
     def construct(self):
         bar, lo, hi = range_bar()
@@ -64,6 +65,7 @@ class Hook(ExplainerScene):
 
 class Halving(ExplainerScene):
     title = "Cut the range in half"
+    voice, speed = "af_heart", 1.0
 
     def construct(self):
         bar, lo, hi = range_bar()
@@ -120,6 +122,7 @@ def halving_chart():
 
 class WhyTwenty(ExplainerScene):
     title = "Why twenty is enough"
+    voice, speed = "af_heart", 1.0
 
     def construct(self):
         bar, lo, hi = range_bar()

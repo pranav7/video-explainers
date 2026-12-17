@@ -5,6 +5,7 @@ from explainer.kit import *
 
 class SkipWork(ExplainerScene):
     title = "Use order to skip work"
+    voice, speed = "Ellis", 1.0
 
     def construct(self):
         step = 0.35
