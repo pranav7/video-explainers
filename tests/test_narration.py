@@ -19,7 +19,7 @@ class ClockScene:
         self.waits = []
         self.warnings = []
         self._lint = SimpleNamespace(warn=lambda key, message: self.warnings.append((key, message)),
-                                     check_span=lambda: None)
+                                     check_line=lambda: None)
         self._beats = []
         self._line = None
         self.mobjects = [object()]

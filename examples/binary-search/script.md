@@ -1,6 +1,7 @@
 # Find any number in twenty guesses
 
 For anyone curious, no programming needed. About 1 minute.
+Voice: Heart (Kokoro, af_heart). Speed 1.0.
 
 ## Palette
 

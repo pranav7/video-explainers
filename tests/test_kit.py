@@ -145,6 +145,16 @@ def test_part_finds_words_by_position():
     assert len(part(t, "by", occurrence=2)) == 2
 
 
+@pytest.mark.parametrize("make", [label, mono])
+def test_part_is_where_the_word_is(make):
+    t = make("Copy at 4000")
+    assert part(t, "4000").get_right()[0] == pytest.approx(t.get_right()[0])
+    assert part(t, "Copy").get_left()[0] == pytest.approx(t.get_left()[0])
+    lines = make("one two\n\nthree four")
+    assert part(lines, "four").get_right()[0] == pytest.approx(lines.get_right()[0])
+    assert part(lines, "three").get_top()[1] < part(lines, "two").get_bottom()[1]
+
+
 def test_window_heading_clears_the_dots():
     w = panel(["x"], heading="a/long/file/name.py")
     dots, heading = w[0][3], w[0][5]

@@ -38,7 +38,7 @@ def test_spoken_alias_and_override_leave_captions_readable():
 def test_kokoro_phonemes_require_kokoro():
     text = "[Kokoro](/kˈOkəɹO/) speaks."
     with pytest.raises(ValueError, match="Kokoro phonemes require"):
-        tts.prepare_text(text)
+        tts.prepare_text(text, engine="qwen")
     assert tts.prepare_text(text, engine="kokoro") == ("Kokoro speaks.", text)
 
 
@@ -205,8 +205,23 @@ def test_cache_hit_skips_synthesis_and_alignment(fake_speech):
 def test_qwen_default_uses_bundled_narrator(fake_speech, monkeypatch):
     monkeypatch.delenv("EXPLAINER_VOICE", raising=False)
     _, meta = tts.synthesize("Hello.", engine="qwen")
-    assert meta["voice"] == "Ellis" and meta["speed"] == 1.3
+    assert meta["voice"] == "Ellis" and meta["speed"] == 1.0
     assert fake_speech[0] == ("qwen", "Hello.", "Ellis")
+
+
+def test_default_is_the_kokoro_narrator_at_its_own_pace(fake_speech, monkeypatch):
+    monkeypatch.delenv("EXPLAINER_VOICE", raising=False)
+    _, meta = tts.synthesize("Hello.")
+    assert (meta["engine"], meta["voice"], meta["speed"]) == ("kokoro", "bm_george", 1.0)
+    assert fake_speech == [("kokoro", "Hello.", "bm_george", 1.0)]
+
+
+def test_qwen_voice_name_selects_qwen(fake_speech, monkeypatch):
+    _, meta = tts.synthesize("Hello.", voice="Ellis")
+    assert meta["engine"] == "qwen" and meta["voice"] == "Ellis"
+    monkeypatch.setenv("EXPLAINER_VOICE", "Ellis")
+    assert tts.resolve_engine() == "qwen"
+    assert tts.resolve_engine(engine="kokoro") == "kokoro"
 
 
 def test_every_bundled_voice_has_a_transcript():

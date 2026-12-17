@@ -6,8 +6,8 @@ description: Use when the user asks for an explainer video, an animated explanat
 # Video explainer
 
 Make a narrated explainer with Manim Community and local speech synthesis. The
-preferred narrator is Qwen3-TTS through MLX on Apple Silicon. Kokoro remains
-available. Speech synthesis, word alignment, and rendering run on the machine.
+default narrator is George, a Kokoro voice. Qwen3-TTS through MLX is available on Apple
+Silicon. Speech synthesis, word alignment, and rendering run on the machine.
 Setup downloads packages, models, fonts, and icons. No hosted speech API is needed.
 
 Write `script.md`, then delegate the build to a builder with that file and
@@ -20,8 +20,7 @@ https://github.com/pranav7/video-explainers. Run `explainer -h` for commands.
 ## Setup
 
 Run `explainer doctor` for a missing dependency. It installs and checks the macOS
-toolchain. Run `explainer models` to prefetch pinned Qwen and aligner weights.
-Qwen requires Apple Silicon; select Kokoro explicitly for other environments.
+toolchain. Before you use a Qwen voice, run `explainer models` to prefetch its weights.
 After the models are downloaded, use `EXPLAINER_OFFLINE=1` to prevent model
 downloads during synthesis and rendering. An uncached model must fail with
 an actionable error rather than use a hosted service.
@@ -31,25 +30,30 @@ an actionable error rather than use a hosted service.
 - Put project videos in its documents folder under `videos/<slug>/`. Otherwise use
   `~/Movies/explainers/<slug>/`.
 - Infer audience and length from the request. Default: a curious adult, 2 to 4 minutes.
-- Start with a concrete question, puzzle, or incident. Show one example, reveal
-  the mechanism, then generalize. End with one picture of the key idea or change.
+- Start each chapter from a problem, then show what solves it. Name a term only after
+  the viewer has seen what it does. End the video with one picture of the key idea.
+- Use one picture, with one thing moving at a time. Each place keeps its position for
+  the whole video. When the next chapter uses the same picture, open on it instead of
+  fading out and rebuilding.
+- Choose the picture for the subject: geometry, a simulation, a diagram, a chart, or an
+  illustration. Check that it is true: each arrow starts and ends at the thing the
+  narration says, and things that live in one place are drawn in one place.
+- Put code alone on the screen, about six lines, after the idea it implements.
 - Storyboard before coding. For each passage, specify the objects, their state,
   what changes, and the word that cues the change. Use actual names and numbers.
-- Choose visual treatment for the subject: geometry, a simulation, a diagram,
-  a chart, code, or an illustration. The kit supplies useful parts, not a required
-  card layout. Preserve objects as the explanation develops.
 
 ## Write script.md
 
 Use chapters named `## <number>. <SceneName>: <chapter title>`. Each becomes a scene
-and a chapter marker. Include the audience, length, concept palette, and voice
-before the chapters.
+and a chapter marker. Before the chapters, include the audience, length, voice, concept
+palette, and what is not from the source: simplified code, made-up numbers, worked examples.
 
 ```markdown
 # Why the orders page is slow
 
 For engineers. About 3 minutes.
-Voice: Ellis. Default speed.
+Voice: George (Kokoro, bm_george). Speed 1.0.
+Not from the source: the fifty orders are a made-up example.
 
 ## Palette
 
@@ -81,20 +85,19 @@ captions. Inline aliases such as `[SQL](sequel)` also preserve readable captions
 For a single passage, the builder can pass `spoken=` separately from its display
 text. Kokoro phoneme markup is specific to Kokoro; do not send it to Qwen.
 
-Default voice: `Ellis`. Audition a representative passage before the full render,
+Default voice: `bm_george` (George). Audition a representative passage before the full render,
 including names, numbers, and technical terms:
 
 ```bash
 explainer say "The API sends one SQL query." audition.wav
 ```
 
-Use `explainer voices voice-samples --engine qwen --text "<representative passage>"`
-for a comparison. On macOS, listen with `afplay`. Respect an established voice
-preference. If none exists, use the default and report it without blocking the build.
-Kokoro is explicit: `--engine kokoro --voice af_heart`.
+Use `explainer voices voice-samples --text "<representative passage>"` for a
+comparison. On macOS, listen with `afplay`. Respect an established voice preference.
+If none exists, use the default and report it without blocking the build. For Qwen,
+use `--voice Ellis`.
 
-Use the same voice and speed for the audition and the finished video.
-The voice clones a reference clip, so the clip sets its intonation and pace.
+Use the same voice for the audition and the finished video, and keep it at its own pace.
 Check a full representative passage. Word alignment estimates timing; it does not
 verify spoken content or natural delivery. Check the rendered audio separately
 against the script. Local transcription can flag omissions, repetitions, and wrong
@@ -115,12 +118,15 @@ speech synthesis and rendering local. Report the path, duration, voice, and any
 remaining pronunciation, synchronization, or layout problems with their reasons.
 ```
 
+For a video longer than about a minute, first ask for only the opening 30 to 40 seconds.
+Show it to the user and get their reaction before you ask for the rest.
+
 If requested, add "Render with --captions." Tell the user that the build is in
 progress. Keep the same builder for revisions when available.
 
 ## Deliver
 
 Open `<directory>/video.mp4` on macOS with `open`. Report its path, duration,
-chapter markers, voice, and remaining problems. If narration changes, update
+chapter markers, voice, what is not from the source, and remaining problems. If narration changes, update
 `script.md` before rebuilding. Never label a still-frame check as a motion or
 listening review. If playback or listening is unavailable, state that limitation.

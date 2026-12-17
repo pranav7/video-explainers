@@ -42,8 +42,10 @@ doctor() {
 
   echo "Syncing Python env at $UV_PROJECT_ENVIRONMENT"
   uv sync --quiet --frozen --project "$ROOT"
-  if [[ "${EXPLAINER_ENGINE:-qwen}" == qwen ]]; then
+  if [[ "${EXPLAINER_ENGINE:-kokoro}" == qwen ]]; then
     run explainer models
+  elif [[ "$(uname -m)" == arm64 ]]; then
+    run explainer models --aligner-only  # Kokoro needs it for words with a spoken spelling
   fi
   run explainer smoke
 }

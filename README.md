@@ -1,8 +1,8 @@
 # Video Explainers as Skill for AI Coding Agents
 
 Ask your coding agent for a narrated explainer video. Manim draws the visuals;
-Qwen3-TTS through MLX clones a bundled narrator voice with natural intonation.
-Kokoro is also available. Speech synthesis, word alignment, and rendering run locally,
+Kokoro reads the narration. Qwen3-TTS through MLX, which clones a bundled narrator
+voice, is also available. Speech synthesis, word alignment, and rendering run locally,
 without a hosted speech API.
 
 ## Example
@@ -25,14 +25,14 @@ ln -s ~/video-explainers/bin/explainer ~/.local/bin/explainer
 explainer doctor
 ```
 
-`doctor` installs dependencies, downloads pinned Qwen speech and word-aligner
-weights, and checks speech and LaTeX. Use `explainer models` to download weights
-separately. Setup requires network access; after
-setup, use cached models with `EXPLAINER_OFFLINE=1`.
+`doctor` installs dependencies, downloads the default Kokoro voice and, on Apple
+Silicon, the word aligner, and checks speech and LaTeX. Setup requires network access;
+after setup, use cached models with `EXPLAINER_OFFLINE=1`.
 
-For a Kokoro setup, select it explicitly with `EXPLAINER_ENGINE=kokoro`.
-Kokoro also supports non-Apple-Silicon environments, with their native dependencies
-installed separately from the macOS setup command.
+For Qwen, run `explainer models` to download its weights. To make it the default, set
+`EXPLAINER_ENGINE=qwen`. Kokoro also supports non-Apple-Silicon environments, with
+their native dependencies installed separately from the macOS setup command. There,
+words with a spoken spelling do not work, because the word aligner needs MLX.
 
 ## Use
 
@@ -47,14 +47,15 @@ Then ask: "Make an explainer video about how DNS works."
 For Codex or another agent, supply `skills/explain-video/SKILL.md`, or ask it to run
 `explainer guide`. The guide covers scripts, storyboards, previews, and quality checks.
 
-Default voice: `Ellis`. Listen to a passage from your own script before a full render:
+Default voice: `bm_george`, a Kokoro voice. Listen to a passage from your own script before a full render:
 
 ```bash
 explainer say "One request, fifty orders." sample.wav
 afplay sample.wav
 ```
 
-`--speed` changes the tempo. The default is 1.3, and 1.0 is the voice's own pace. To add a voice, see
+`--speed` changes the tempo. The default, 1.0, is the voice's own pace. A voice name
+selects its engine: `--voice Ellis` uses Qwen. To add a Qwen voice, see
 [the voice folder](src/explainer/voices/README.md).
 
 Use a `pronunciations.json` file in the video directory for recurring terms:
@@ -64,8 +65,7 @@ Use a `pronunciations.json` file in the video directory for recurring terms:
 ```
 
 Inline aliases such as `[SQL](sequel)` change speech while captions retain `SQL`.
-`--spoken` supplies a separate spoken version for a complete passage. Kokoro is
-explicit: `explainer say "Hello." sample.wav --engine kokoro --voice af_heart`.
+`--spoken` supplies a separate spoken version for a complete passage.
 
 After setup, render offline from a video directory:
 

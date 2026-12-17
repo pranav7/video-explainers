@@ -1,7 +1,7 @@
 [project]
 name = "explainer"
 version = "0.3.0"
-description = "Local narrated explainers with Manim, natural cloned Qwen/MLX speech, pronunciation controls and layout checks"
+description = "Local narrated explainers with Manim, Kokoro or cloned Qwen/MLX speech, pronunciation controls and layout checks"
 readme = "README.md"
 license = "MIT"
 authors = [{ name = "Pranav" }]

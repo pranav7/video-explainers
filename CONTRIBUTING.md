@@ -37,7 +37,7 @@ explainer render video.py -q h     # 1080p60
 | Command | Effect |
 | --- | --- |
 | `explainer doctor` | Installs the macOS toolchain and checks local speech and LaTeX |
-| `explainer models` | Downloads pinned Qwen speech and word-aligner weights |
+| `explainer models [--aligner-only]` | Downloads pinned Qwen speech and word-aligner weights |
 | `explainer guide` | Prints the build steps and the API reference |
 | `explainer render video.py [SCENE...] [-q l\|h] [--captions]` | Renders scenes, joins them into `video.mp4` with chapter markers, and prints the layout check. `--captions` adds a caption track and `video.srt` |
 | `explainer frames video.mp4 [SCENE...]` | Makes contact sheets, one tile for each narration passage |
@@ -49,10 +49,11 @@ explainer render video.py -q h     # 1080p60
 ## How it works
 
 1. `explainer render` imports `video.py` to find the scenes, in the order of the file.
-2. Each scene renders in its own `manim` process. The default Qwen run renders
-   scenes serially to limit resident GPU models. Kokoro runs can render in parallel.
-3. A scene synthesizes connected narration passages. Qwen supplies speech, and a
-   local forced aligner supplies word timestamps. Kokoro supplies its own timing.
+2. Each scene renders in its own `manim` process. Kokoro scenes render
+   in parallel. Qwen scenes render one at a time to limit resident GPU models.
+3. A scene synthesizes connected narration passages. Kokoro supplies speech and
+   word timestamps. For Qwen, and for Kokoro passages with a spoken spelling, a local
+   forced aligner supplies the timestamps.
    Cached audio and timing are reused when text and speech settings match.
 4. After each animation, the scene checks layout. At the end, it writes warnings
    and passage timing.
@@ -60,13 +61,14 @@ explainer render video.py -q h     # 1080p60
 
 ## Speech configuration
 
-Qwen narration requires Apple Silicon. The Qwen3-TTS Base model clones the default
-voice, `Ellis`, from a reference clip in `src/explainer/voices`. The clip sets the
-timbre, pace, and intonation. Set `EXPLAINER_ENGINE` and `EXPLAINER_VOICE` for a run,
+The default is the Kokoro voice `bm_george` at speed 1.0, its own pace. Qwen narration
+requires Apple Silicon. The Qwen3-TTS Base model clones the voice `Ellis` from a
+reference clip in `src/explainer/voices`. The clip sets the timbre, pace, and
+intonation. A voice name selects its engine. Set `EXPLAINER_ENGINE` and `EXPLAINER_VOICE` for a run,
 or the scene attributes `engine`, `voice`, and `speed`. For example:
 
 ```bash
-EXPLAINER_ENGINE=kokoro EXPLAINER_VOICE=bf_emma explainer render video.py
+EXPLAINER_VOICE=Ellis explainer render video.py
 ```
 
 Use `pronunciations.json` for recurring spoken spellings, or select another file
@@ -75,7 +77,7 @@ captions. `self.narrate(text, spoken=...)` can override the speech for one passa
 Use word cues within a passage rather than splitting every sentence into separate
 synthesis calls. See `explainer guide` for examples and quality checks.
 
-Run `explainer models` once to prefetch pinned Qwen and aligner weights. Set
+Run `explainer models` once before you use Qwen, to prefetch its weights. Set
 `EXPLAINER_OFFLINE=1` afterward for cached-model inference. An uncached model fails
 instead of using a hosted speech service. The macOS setup command downloads other
 dependencies, fonts, and icons separately.
@@ -88,7 +90,7 @@ dependencies, fonts, and icons separately.
 | `src/explainer/theme.py` | Colours, fonts and sizes |
 | `src/explainer/kit/` | The component kit: `text`, `shapes`, `diagrams`, `data`, `motion` and `icons` |
 | `src/explainer/narration.py` | `ExplainerScene`: `say`, `narrate`, `fade_all`, `focus` |
-| `src/explainer/lint.py` | The layout check |
+| `src/explainer/lint.py` | The layout check. Its docstring lists what it finds |
 | `src/explainer/tts.py` | Local Qwen/Kokoro speech, pronunciation text, alignment, and cache |
 | `src/explainer/render.py` | Render scheduling, join, chapters, captions, contact sheets |
 | `src/explainer/cli.py` | The command-line interface |
@@ -115,7 +117,7 @@ This project uses the MIT license. It uses these projects, which have their own 
 | [Qwen3-TTS](https://github.com/QwenLM/Qwen3-TTS) | Apache-2.0 | Local narration weights, downloaded by `explainer models` |
 | [Qwen3-ForcedAligner](https://github.com/QwenLM/Qwen3-ASR) | Apache-2.0 | Local word-alignment weights, downloaded by `explainer models` |
 | [MLX-Audio](https://github.com/Neywa-Labs/mlx-audio) and [MLX](https://github.com/ml-explore/mlx) | MIT | Apple Silicon inference dependencies |
-| [Kokoro](https://github.com/hexgrad/kokoro) and Kokoro-82M | Apache-2.0 | Alternative local narration, downloaded on first use |
+| [Kokoro](https://github.com/hexgrad/kokoro) and Kokoro-82M | Apache-2.0 | Default local narration, downloaded by `explainer doctor` |
 | [Lucide](https://lucide.dev) | ISC | Icons downloaded by `explainer doctor` |
 | [Inter](https://rsms.me/inter/), [JetBrains Mono](https://www.jetbrains.com/lp/mono/) | SIL Open Font License | Fonts installed by `explainer doctor` |
 | [espeak-ng](https://github.com/espeak-ng/espeak-ng) | GPL-3.0 | Installed from Homebrew. Not included in this repository |
